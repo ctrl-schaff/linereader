@@ -1,4 +1,4 @@
-__author__ = 'Nicholas C Pandolfi'
+__author__ = "Nicholas C Pandolfi"
 
 import os
 import sys
@@ -7,56 +7,56 @@ from .lrtools import ClosedError
 from itertools import islice
 
 
-class copen(object):
-    def __init__(self, file, overwrite = False):
-        object.__init__(self)
+class copen():
+    def __init__(self, file, overwrite=False):
         self.current = 1
         self.filename = file
         self.lines, self.__cache = cachebuild(file, overwrite)
         self.__pointer = 0
         self.chars = os.path.getsize(file) - self.lines
         self.seek(0)
-    
+
     def __call__(self, line):
         return self.getline(line)
-    
+
     def __getitem__(self, line):
         return self.getline(line)
-    
+
     def __getattr__(self, attr):
-        if attr in ('_copen__cache', '_copen__chargen'):
-            raise ClosedError('Operations cannot be done on a closed file')
+        if attr in ("_copen__cache", "_copen__chargen"):
+            raise ClosedError("Operations cannot be done on a closed file")
         else:
-            raise AttributeError("'{}' object has no attribute '{}'".format('copen', attr))
-    
+            raise AttributeError(
+                "'{}' object has no attribute '{}'".format("copen", attr)
+            )
+
     def __len__(self):
         return os.path.getsize(self.filename) + int(self.lines)
-    
+
     def __bool__(self):
         return bool(len(self))
-    
+
     def __contains__(self, item):
         return item in self.__cache
-    
+
     def __iter__(self):
-        for count in self.__cache:
-            yield count
-    
+        yield from self.__cache
+
     def __sizeof__(self):
         memory = 0
         for item in dir(self):
-            memory += sys.getsizeof(eval('self.{}'.format(item)))
+            memory += sys.getsizeof(eval("self.{}".format(item)))
         return memory
-    
+
     def count(self, item):
         reps = 0
         for line in self.__cache:
             reps += line.count(item)
         return reps
-    
-    def read(self, chars = None, whole = False):
+
+    def read(self, chars=None, whole=False):
         if chars:
-            string = ''
+            string = ""
             for iteration in range(chars):
                 try:
                     string += next(self.__chargen)
@@ -65,14 +65,14 @@ class copen(object):
             return string
         else:
             if whole:
-                return ''.join(self.__cache)
+                return "".join(self.__cache)
             else:
-                string = ''
+                string = ""
                 for char in self.__chargen:
                     string += char
                 return string
-    
-    def seek(self, pos, whence = 0):
+
+    def seek(self, pos, whence=0):
         backup = self.chars
         previous = self.__pointer
         if whence != 0:
@@ -90,21 +90,24 @@ class copen(object):
             self.__chargen = islice(chargen, backup, None)
         self.__pointer = pos
         return pos - previous
-    
+
     def tell(self):
+        """
+        Return the current stream position
+        """
         return self.__pointer
-    
+
     def lineposition(self, number):
         chars = 0
-        for line in self.__cache[:number - 1]:
+        for line in self.__cache[: number - 1]:
             chars += len(line)
         return chars
-    
-    def pointerstats(self, chars = None):
+
+    def pointerstats(self, chars=None):
         if chars == None:
             return self.pointerstats(self.__pointer)
         passed = 0
-        for (offset, line) in enumerate(self.__cache):
+        for offset, line in enumerate(self.__cache):
             linestart = passed
             for char in line:
                 if passed == chars:
@@ -117,31 +120,31 @@ class copen(object):
         try:
             return current
         except UnboundLocalError:
-            raise ValueError('character number \'{}\' does not exist'.format(chars))
-    
-    def syncpointers(self, current_is_dominant = True):
+            raise ValueError("character number '{}' does not exist".format(chars))
+
+    def syncpointers(self, current_is_dominant=True):
         if current_is_dominant:
             self.seek(self.lineposition(self.current))
         else:
             self.current = self.pointerstats(self.__pointer)[0]
-    
+
     def resetpointer(self):
         self.seek(0)
-    
+
     def readline(self):
         try:
             line = self.__cache[self.current - 1]
             self.current += 1
             return line
         except IndexError:
-            return ''
-    
+            return ""
+
     def seekline(self, line):
         if self.getline(line):
             self.current = line
         else:
             self.current = len(self.__cache)
-    
+
     def readlines(self):
         return list(self.__cache)
 
@@ -149,23 +152,23 @@ class copen(object):
         try:
             return self.__cache[number - 1]
         except IndexError:
-            return ''
-    
+            return ""
+
     def getlines(self, start, stop):
         return self.__cache[start - 1 : stop]
-    
+
     def readnext(self, number):
         selection = self.__cache[self.current - 1 : self.current + number - 1]
         self.current += number
         return list(selection)
-    
+
     def wrapcache(self):
         return lambda number: self.__cache[number - 1]
-    
+
     def getref(self):
         return self.__cache
-    
-    def close(self, clearentry = False):
+
+    def close(self, clearentry=False):
         global cache
         del self.__cache
         del self.__chargen
